@@ -32,6 +32,7 @@ export const addtocart = async (req: Request, res: Response) => {
     .from('products')
     .select('price, quantity, size_prices, collections(slug)')
     .eq('id', productid)
+    .eq('is_active', true) // hidden products can't be added
     .single();
 
   if (productError) {

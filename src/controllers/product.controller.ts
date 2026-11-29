@@ -37,7 +37,8 @@ export const GetProducts = async (req: Request, res: Response) => {
         .from('products')
         .select(
           'name, slug, description, price, size, quantity, image, size_prices, collections(slug)',
-        ),
+        )
+        .eq('is_active', true),
   );
 
   if (productError) {
@@ -93,7 +94,8 @@ export const GetProductbyCollectionId = async (req: Request, res: Response) => {
         .select(
           'id,name,slug,description,price,size,quantity,image,size_prices',
         )
-        .eq('collectionid', CollectionId.id),
+        .eq('collectionid', CollectionId.id)
+        .eq('is_active', true),
   );
   if (producterror) {
     logger.error({ producterror }, 'Error fetching products for collection');
@@ -137,7 +139,8 @@ export const GetProductByName = async (req: Request, res: Response) => {
         .select(
           'id,name,slug,description,price,size,quantity,image,size_prices,collections(name,slug)',
         )
-        .ilike('slug', `%${Slug}%`),
+        .ilike('slug', `%${Slug}%`)
+        .eq('is_active', true),
   );
   if (productError || !product) {
     logger.error({ productError }, 'Product not found');

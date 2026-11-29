@@ -261,6 +261,7 @@ export type Database = {
           description: string;
           id: number;
           image: string[];
+          is_active: boolean;
           name: string;
           price: number;
           quantity: number;
@@ -273,6 +274,7 @@ export type Database = {
           description: string;
           id?: number;
           image: string[];
+          is_active?: boolean;
           name: string;
           price: number;
           quantity: number;
@@ -285,6 +287,7 @@ export type Database = {
           description?: string;
           id?: number;
           image?: string[];
+          is_active?: boolean;
           name?: string;
           price?: number;
           quantity?: number;
