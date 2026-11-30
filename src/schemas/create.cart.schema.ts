@@ -1,9 +1,9 @@
 import z from 'zod';
 
-// only required for made-to-measure pieces (Floreal) — enforced per-product
-// in the controller, not here, since most products don't need it
+// only required for made-to-measure pieces — which fields each product needs
+// is enforced in the controller (see requiredMeasurements), not here
 export const measurementsSchema = z.object({
-  bust: z.number().positive(),
+  bust: z.number().positive().optional(),
   waist: z.number().positive(),
   hip: z.number().positive(),
 });

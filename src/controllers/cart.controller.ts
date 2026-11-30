@@ -14,6 +14,19 @@ function resolvePrice(
   return product.size_prices?.[size] ?? product.price;
 }
 
+// made-to-measure pieces can't be cut without these. Floreal needs all three;
+// skirts only sit on the waist and hips
+const WAIST_HIP_ONLY = ['zayelle-rosette-fringe-skirt'];
+
+function requiredMeasurements(
+  slug: string | null,
+  collectionSlug: string | undefined,
+): ('bust' | 'waist' | 'hip')[] {
+  if (slug && WAIST_HIP_ONLY.includes(slug)) return ['waist', 'hip'];
+  if (collectionSlug === 'floreal-collection') return ['bust', 'waist', 'hip'];
+  return [];
+}
+
 export const addtocart = async (req: Request, res: Response) => {
   if (!req.user || !req.user.id) {
     return res.status(401).json({
@@ -30,7 +43,7 @@ export const addtocart = async (req: Request, res: Response) => {
 
   const { data: product, error: productError } = await supabaseAdmin
     .from('products')
-    .select('price, quantity, size_prices, collections(slug)')
+    .select('slug, price, quantity, size_prices, collections(slug)')
     .eq('id', productid)
     .eq('is_active', true) // hidden products can't be added
     .single();
@@ -44,13 +57,14 @@ export const addtocart = async (req: Request, res: Response) => {
     return res.status(400).json({ message: 'This item is sold out' });
   }
 
-  // Floreal is made-to-measure — can't be cut without real measurements
   const collection = Array.isArray(product.collections)
     ? product.collections[0]
     : product.collections;
-  if (collection?.slug === 'floreal-collection' && !measurements) {
+  const required = requiredMeasurements(product.slug, collection?.slug);
+  if (required.some((field) => !measurements?.[field])) {
+    const names = required.map((f) => f[0].toUpperCase() + f.slice(1));
     return res.status(400).json({
-      message: 'Bust, waist, and hip measurements are required for this item',
+      message: `${names.join(', ')} measurements are required for this item`,
     });
   }
 
