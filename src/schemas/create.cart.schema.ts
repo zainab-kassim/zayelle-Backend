@@ -4,8 +4,9 @@ import z from 'zod';
 // is enforced in the controller (see requiredMeasurements), not here
 export const measurementsSchema = z.object({
   bust: z.number().positive().optional(),
-  waist: z.number().positive(),
-  hip: z.number().positive(),
+  waist: z.number().positive().optional(),
+  hip: z.number().positive().optional(),
+  length: z.number().positive().optional(),
 });
 
 export const addToCartSchema = z.object({

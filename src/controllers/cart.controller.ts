@@ -14,16 +14,23 @@ function resolvePrice(
   return product.size_prices?.[size] ?? product.price;
 }
 
-// made-to-measure pieces can't be cut without these. Floreal needs all three;
-// skirts only sit on the waist and hips
-const WAIST_HIP_ONLY = ['zayelle-rosette-fringe-skirt'];
+type Measurement = 'bust' | 'waist' | 'hip' | 'length';
+
+// made-to-measure pieces can't be cut without these. Floreal needs bust, waist,
+// hip and length; skirts only sit on the waist and hips; Luxe Weave is cut to length
+const MEASUREMENTS_BY_SLUG: Record<string, Measurement[]> = {
+  'zayelle-rosette-fringe-skirt': ['waist', 'hip'],
+  'zayelle-luxe-weave': ['length'],
+  'zayelle-luxe-weave-1': ['length'],
+};
 
 function requiredMeasurements(
   slug: string | null,
   collectionSlug: string | undefined,
-): ('bust' | 'waist' | 'hip')[] {
-  if (slug && WAIST_HIP_ONLY.includes(slug)) return ['waist', 'hip'];
-  if (collectionSlug === 'floreal-collection') return ['bust', 'waist', 'hip'];
+): Measurement[] {
+  if (slug && MEASUREMENTS_BY_SLUG[slug]) return MEASUREMENTS_BY_SLUG[slug];
+  if (collectionSlug === 'floreal-collection')
+    return ['bust', 'waist', 'hip', 'length'];
   return [];
 }
 
