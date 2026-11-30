@@ -10,6 +10,13 @@ import logger from '../middleware/logger';
 // repeat Supabase round-trips on every page view
 const PRODUCTS_CACHE_TTL = 3 * 60 * 1000;
 
+function convertCompareAt(
+  compareAt: number | null | undefined,
+  rate: number,
+): number | null {
+  return compareAt ? parseFloat((compareAt * rate).toFixed(2)) : null;
+}
+
 // converts a product's per-size price overrides (if any) into the request's currency
 function convertSizePrices(
   sizePrices: Record<string, number> | null | undefined,
@@ -36,7 +43,7 @@ export const GetProducts = async (req: Request, res: Response) => {
       await supabaseAdmin
         .from('products')
         .select(
-          'name, slug, description, price, size, quantity, image, size_prices, collections(slug)',
+          'name, slug, description, price, compare_at_price, size, quantity, image, size_prices, collections(slug)',
         )
         .eq('is_active', true),
   );
@@ -56,6 +63,8 @@ export const GetProducts = async (req: Request, res: Response) => {
   const convertedProducts = products.map((product) => ({
     ...product,
     price: parseFloat((product.price * rate).toFixed(2)),
+    // the pre-sale price, shown crossed out; null when not on sale
+    compare_at_price: convertCompareAt(product.compare_at_price, rate),
     size_prices: convertSizePrices(product.size_prices, rate),
   }));
 
@@ -92,7 +101,7 @@ export const GetProductbyCollectionId = async (req: Request, res: Response) => {
       await supabaseAdmin
         .from('products')
         .select(
-          'id,name,slug,description,price,size,quantity,image,size_prices',
+          'id,name,slug,description,price,compare_at_price,size,quantity,image,size_prices',
         )
         .eq('collectionid', CollectionId.id)
         .eq('is_active', true),
@@ -106,6 +115,8 @@ export const GetProductbyCollectionId = async (req: Request, res: Response) => {
   const convertedProductCollection = CollectionProducts.map((collection) => ({
     ...collection,
     price: parseFloat((collection.price * rate).toFixed(2)),
+    // the pre-sale price, shown crossed out; null when not on sale
+    compare_at_price: convertCompareAt(collection.compare_at_price, rate),
     size_prices: convertSizePrices(collection.size_prices, rate),
     currency,
   }));
@@ -137,7 +148,7 @@ export const GetProductByName = async (req: Request, res: Response) => {
       await supabaseAdmin
         .from('products')
         .select(
-          'id,name,slug,description,price,size,quantity,image,size_prices,collections(name,slug)',
+          'id,name,slug,description,price,compare_at_price,size,quantity,image,size_prices,collections(name,slug)',
         )
         .ilike('slug', `%${Slug}%`)
         .eq('is_active', true),
@@ -150,6 +161,8 @@ export const GetProductByName = async (req: Request, res: Response) => {
   const convertedProduct = product.map((product) => ({
     ...product,
     price: parseFloat((product.price * rate).toFixed(2)),
+    // the pre-sale price, shown crossed out; null when not on sale
+    compare_at_price: convertCompareAt(product.compare_at_price, rate),
     size_prices: convertSizePrices(product.size_prices, rate),
   }));
 

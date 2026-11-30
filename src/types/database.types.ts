@@ -257,6 +257,7 @@ export type Database = {
       products: {
         Row: {
           collectionid: number;
+          compare_at_price: number | null;
           created_at: string | null;
           description: string;
           id: number;
@@ -270,6 +271,7 @@ export type Database = {
         };
         Insert: {
           collectionid: number;
+          compare_at_price?: number | null;
           created_at?: string | null;
           description: string;
           id?: number;
@@ -283,6 +285,7 @@ export type Database = {
         };
         Update: {
           collectionid?: number;
+          compare_at_price?: number | null;
           created_at?: string | null;
           description?: string;
           id?: number;
