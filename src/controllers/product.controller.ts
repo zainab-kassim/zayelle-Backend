@@ -63,7 +63,7 @@ export const GetProducts = async (req: Request, res: Response) => {
   const convertedProducts = products.map((product) => ({
     ...product,
     price: parseFloat((product.price * rate).toFixed(2)),
-    // the pre-sale price, shown crossed out; null when not on sale
+    // original price, null when not on sale
     compare_at_price: convertCompareAt(product.compare_at_price, rate),
     size_prices: convertSizePrices(product.size_prices, rate),
   }));
@@ -115,7 +115,7 @@ export const GetProductbyCollectionId = async (req: Request, res: Response) => {
   const convertedProductCollection = CollectionProducts.map((collection) => ({
     ...collection,
     price: parseFloat((collection.price * rate).toFixed(2)),
-    // the pre-sale price, shown crossed out; null when not on sale
+    // original price, null when not on sale
     compare_at_price: convertCompareAt(collection.compare_at_price, rate),
     size_prices: convertSizePrices(collection.size_prices, rate),
     currency,
@@ -161,7 +161,7 @@ export const GetProductByName = async (req: Request, res: Response) => {
   const convertedProduct = product.map((product) => ({
     ...product,
     price: parseFloat((product.price * rate).toFixed(2)),
-    // the pre-sale price, shown crossed out; null when not on sale
+    // original price, null when not on sale
     compare_at_price: convertCompareAt(product.compare_at_price, rate),
     size_prices: convertSizePrices(product.size_prices, rate),
   }));

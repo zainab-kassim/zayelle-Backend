@@ -1,7 +1,6 @@
 import z from 'zod';
 
-// only required for made-to-measure pieces — which fields each product needs
-// is enforced in the controller (see requiredMeasurements), not here
+// required fields per product are checked in cart.controller
 export const measurementsSchema = z.object({
   bust: z.number().positive().optional(),
   waist: z.number().positive().optional(),

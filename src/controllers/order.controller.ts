@@ -7,19 +7,9 @@ import logger from '../middleware/logger';
 import { AuthErrorCode } from '../constants/authErrorCodes';
 import { getOrSetCache } from '../utils/simpleCache';
 
-// shipping fee + currency per destination live in the `shipping_rates` table
-// so they can be changed in Supabase without a deploy. `fee_in_usd` is only
-// true for Nigeria, which has no fixed NGN shipping rate agreed yet, so that
-// fee converts via `rate` same as the rest of the order instead of being a
-// flat local amount.
-//
-// USE_TEST_SHIPPING_RATES=true reads `shipping_rates_test` instead (tiny fees)
-// so a real low-value payment can be put through on the live site.
-//
-// country is the source of truth here, not req.currency (the browsing/
-// geolocated currency header) — deriving both currency and fee from it
-// means an order can never end up with a currency that doesn't match its
-// own shipping destination, regardless of frontend timing.
+// shipping fee and currency per country, from the shipping_rates table.
+// fee_in_usd fees (Nigeria) are converted with the exchange rate.
+// USE_TEST_SHIPPING_RATES=true uses shipping_rates_test instead.
 type ShippingDestination = {
   currency: string;
   fee: number;
@@ -43,8 +33,7 @@ async function getShippingDestination(
       const { data, error } = await supabaseAdmin
         .from(table)
         .select('country,currency,fee,fee_in_usd');
-      // throw instead of caching an empty list, so a failed read is retried
-      // on the next request rather than pricing every order with no shipping
+      // throw so a failed read isn't cached
       if (error) throw error;
       return data;
     },
@@ -78,8 +67,7 @@ export const createorder = async (req: Request, res: Response) => {
     country,
   } = req.body;
 
-  // country is validated against the supported set by the request schema,
-  // so a miss here means the table and schema have drifted apart
+  // country is already validated, so a miss means the table is missing it
   const destination = await getShippingDestination(country);
   if (!destination) {
     logger.error({ country }, 'No shipping rate for country');

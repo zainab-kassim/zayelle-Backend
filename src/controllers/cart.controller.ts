@@ -16,8 +16,7 @@ function resolvePrice(
 
 type Measurement = 'bust' | 'waist' | 'hip' | 'length';
 
-// made-to-measure pieces can't be cut without these. Floreal needs bust, waist,
-// hip and length; skirts only sit on the waist and hips; Luxe Weave is cut to length
+// measurements each product needs. Keep in sync with frontend lib/measurements.ts
 const MEASUREMENTS_BY_SLUG: Record<string, Measurement[]> = {
   'zayelle-rosette-fringe-skirt': ['waist', 'hip'],
   'zayelle-luxe-weave': ['length'],
