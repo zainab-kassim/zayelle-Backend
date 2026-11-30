@@ -5,38 +5,56 @@ import { getRate } from '../utils/getRate';
 import { formatOrderItemPrices } from '../utils/formatOrderItemPrices';
 import logger from '../middleware/logger';
 import { AuthErrorCode } from '../constants/authErrorCodes';
+import { getOrSetCache } from '../utils/simpleCache';
 
-// one config per shipping destination — currency and fee used to live in
-// two separate maps that had to be kept in sync by hand; merged since they
-// only ever change together. `feeInUsd` is only true for Nigeria, which has
-// no fixed NGN shipping rate agreed yet, so that fee converts via `rate`
-// same as the rest of the order instead of being a flat local amount.
+// shipping fee + currency per destination live in the `shipping_rates` table
+// so they can be changed in Supabase without a deploy. `fee_in_usd` is only
+// true for Nigeria, which has no fixed NGN shipping rate agreed yet, so that
+// fee converts via `rate` same as the rest of the order instead of being a
+// flat local amount.
+//
+// USE_TEST_SHIPPING_RATES=true reads `shipping_rates_test` instead (tiny fees)
+// so a real low-value payment can be put through on the live site.
 //
 // country is the source of truth here, not req.currency (the browsing/
 // geolocated currency header) — deriving both currency and fee from it
 // means an order can never end up with a currency that doesn't match its
 // own shipping destination, regardless of frontend timing.
-const SHIPPING_DESTINATIONS: Record<
-  string,
-  { currency: string; fee: number; feeInUsd?: boolean }
-> = {
-  'United States': { currency: 'USD', fee: 20 },
-  'United Kingdom': { currency: 'GBP', fee: 25 },
-  Canada: { currency: 'CAD', fee: 18 },
-  Nigeria: { currency: 'NGN', fee: 40, feeInUsd: true },
+type ShippingDestination = {
+  currency: string;
+  fee: number;
+  fee_in_usd: boolean;
 };
 
-// country is validated against this exact set by the request schemas before
-// either controller below runs, so a lookup miss here would mean the schema
-// and this table have drifted apart, not a bad request
-function getShippingFee(country: string, rate: number): number {
-  const destination = SHIPPING_DESTINATIONS[country];
-  if (!destination) return 0;
-  return destination.feeInUsd ? destination.fee * rate : destination.fee;
+const SHIPPING_CACHE_TTL_MS = 3 * 60 * 1000;
+
+async function getShippingDestination(
+  country: string,
+): Promise<ShippingDestination | null> {
+  const table =
+    process.env.USE_TEST_SHIPPING_RATES === 'true'
+      ? 'shipping_rates_test'
+      : 'shipping_rates';
+
+  const destinations = await getOrSetCache(
+    table,
+    SHIPPING_CACHE_TTL_MS,
+    async () => {
+      const { data, error } = await supabaseAdmin
+        .from(table)
+        .select('country,currency,fee,fee_in_usd');
+      // throw instead of caching an empty list, so a failed read is retried
+      // on the next request rather than pricing every order with no shipping
+      if (error) throw error;
+      return data;
+    },
+  );
+
+  return destinations.find((d) => d.country === country) ?? null;
 }
 
-function getCurrencyForCountry(country: string): string {
-  return SHIPPING_DESTINATIONS[country]?.currency ?? 'USD';
+function getShippingFee(destination: ShippingDestination, rate: number) {
+  return destination.fee_in_usd ? destination.fee * rate : destination.fee;
 }
 
 export const createorder = async (req: Request, res: Response) => {
@@ -60,7 +78,14 @@ export const createorder = async (req: Request, res: Response) => {
     country,
   } = req.body;
 
-  const currency = getCurrencyForCountry(country);
+  // country is validated against the supported set by the request schema,
+  // so a miss here means the table and schema have drifted apart
+  const destination = await getShippingDestination(country);
+  if (!destination) {
+    logger.error({ country }, 'No shipping rate for country');
+    return res.status(500).json({ message: 'Unable to price shipping' });
+  }
+  const currency = destination.currency;
   const rates = await getCachedRates();
   const rate = getRate(rates, currency);
 
@@ -79,7 +104,7 @@ export const createorder = async (req: Request, res: Response) => {
     (sum, item) => sum + item.price,
     0,
   );
-  const shippingFee = getShippingFee(country, rate);
+  const shippingFee = getShippingFee(destination, rate);
   const orderFields = {
     total_price,
     customerName,
@@ -248,10 +273,15 @@ export const updateshippinginfo = async (req: Request, res: Response) => {
       return res.status(404).json({ message: 'Order not found' });
     }
 
-    currency = getCurrencyForCountry(country);
+    const destination = await getShippingDestination(country);
+    if (!destination) {
+      logger.error({ country }, 'No shipping rate for country');
+      return res.status(500).json({ message: 'Unable to price shipping' });
+    }
+    currency = destination.currency;
     const rates = await getCachedRates();
     rate = getRate(rates, currency);
-    const shippingFee = getShippingFee(country, rate);
+    const shippingFee = getShippingFee(destination, rate);
     totalLocal = parseFloat(
       (existingOrder.total_price * rate + shippingFee).toFixed(2),
     );

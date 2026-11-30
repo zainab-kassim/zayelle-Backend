@@ -307,6 +307,48 @@ export type Database = {
           },
         ];
       };
+      shipping_rates: {
+        Row: {
+          country: string;
+          currency: string;
+          fee: number;
+          fee_in_usd: boolean;
+        };
+        Insert: {
+          country: string;
+          currency: string;
+          fee: number;
+          fee_in_usd?: boolean;
+        };
+        Update: {
+          country?: string;
+          currency?: string;
+          fee?: number;
+          fee_in_usd?: boolean;
+        };
+        Relationships: [];
+      };
+      shipping_rates_test: {
+        Row: {
+          country: string;
+          currency: string;
+          fee: number;
+          fee_in_usd: boolean;
+        };
+        Insert: {
+          country: string;
+          currency: string;
+          fee: number;
+          fee_in_usd?: boolean;
+        };
+        Update: {
+          country?: string;
+          currency?: string;
+          fee?: number;
+          fee_in_usd?: boolean;
+        };
+        Relationships: [];
+      };
       users: {
         Row: {
           created_at: string | null;
