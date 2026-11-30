@@ -130,6 +130,11 @@ export type Database = {
           reference: string | null;
           state: string | null;
           status: string[] | null;
+          tracking_status:
+            | 'Order Placed'
+            | 'Packed'
+            | 'In Transit'
+            | 'Out for Delivery';
           street_address: string | null;
           total_price: number | null;
           totalLocal: number | null;
@@ -152,6 +157,11 @@ export type Database = {
           reference?: string | null;
           state?: string | null;
           status?: string[] | null;
+          tracking_status?:
+            | 'Order Placed'
+            | 'Packed'
+            | 'In Transit'
+            | 'Out for Delivery';
           street_address?: string | null;
           total_price?: number | null;
           totalLocal?: number | null;
@@ -174,6 +184,11 @@ export type Database = {
           reference?: string | null;
           state?: string | null;
           status?: string[] | null;
+          tracking_status?:
+            | 'Order Placed'
+            | 'Packed'
+            | 'In Transit'
+            | 'Out for Delivery';
           street_address?: string | null;
           total_price?: number | null;
           totalLocal?: number | null;

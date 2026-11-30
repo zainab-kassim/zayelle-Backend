@@ -1,6 +1,7 @@
 import { supabaseAdmin } from '../config/supabaseAdmin';
 import logger from '../middleware/logger';
 import { sendOrderConfirmationEmail } from './sendOrderConfirmationEmail';
+import { sendNewOrderEmail } from './sendNewOrderEmail';
 
 export const handlePostPayment = async (
   order_id: number,
@@ -52,7 +53,7 @@ export const handlePostPayment = async (
   const { data: order } = await supabaseAdmin
     .from('order')
     .select(
-      'id, customerName, totalLocal, currency, rate, street_address, apt_no, city, state, country, postal_code, user_id(email)',
+      'id, created_at, customerName, customerPhonenumber, totalLocal, currency, rate, street_address, apt_no, city, state, country, postal_code, user_id(email)',
     )
     .eq('id', order_id)
     .single();
@@ -76,21 +77,42 @@ export const handlePostPayment = async (
     }));
     const subtotal = emailItems.reduce((sum, item) => sum + item.price, 0);
 
+    const orderCode = `ZKT-87${order.id}`;
+    const shipping = Math.max(0, order.totalLocal - subtotal);
+    const addressLines = [
+      [order.street_address, order.apt_no].filter(Boolean).join(', '),
+      [order.city, order.state].filter(Boolean).join(', '),
+      order.country,
+      order.postal_code,
+    ].filter(Boolean);
+
     await sendOrderConfirmationEmail(customer.email, {
       orderId: order.id,
       customerName: order.customerName,
-      orderCode: `ZKT-87${order.id}`,
+      orderCode,
       items: emailItems,
       subtotal,
-      shipping: Math.max(0, order.totalLocal - subtotal),
+      shipping,
       total: order.totalLocal,
       currency: order.currency,
-      addressLines: [
-        [order.street_address, order.apt_no].filter(Boolean).join(', '),
-        [order.city, order.state].filter(Boolean).join(', '),
-        order.country,
-        order.postal_code,
-      ].filter(Boolean),
+      addressLines,
+    });
+
+    await sendNewOrderEmail({
+      orderCode,
+      placedAt: new Date(order.created_at).toUTCString(),
+      customerName: order.customerName ?? '',
+      customerEmail: customer.email,
+      customerPhone: order.customerPhonenumber ?? '',
+      addressLines,
+      items: emailItems.map((item, i) => ({
+        ...item,
+        measurements: cartItems[i].measurements ?? null,
+      })),
+      subtotal,
+      shipping,
+      total: order.totalLocal,
+      currency: order.currency,
     });
   }
 
