@@ -150,10 +150,10 @@ export const GetProductByName = async (req: Request, res: Response) => {
         .select(
           'id,name,slug,description,price,compare_at_price,size,quantity,image,size_prices,collections(name,slug)',
         )
-        .ilike('slug', `%${Slug}%`)
+        .eq('slug', Slug)
         .eq('is_active', true),
   );
-  if (productError || !product) {
+  if (productError || !product || product.length === 0) {
     logger.error({ productError }, 'Product not found');
     return res.status(404).json({ message: 'Product not found' });
   }
